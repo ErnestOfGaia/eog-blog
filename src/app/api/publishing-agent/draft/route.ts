@@ -7,6 +7,7 @@ import { getDb } from '@/lib/db'
 import { verifyBearer } from '@/lib/auth'
 import { slugify, uniqueSlug } from '@/lib/utils'
 import { runContentGuard } from '@/lib/content-guard'
+import { youtubeId } from '@/lib/youtube'
 
 interface DraftBody {
   title?: unknown
@@ -16,6 +17,7 @@ interface DraftBody {
   tags?: unknown
   cover_image?: unknown
   cover_image_alt?: unknown
+  cover_video_url?: unknown
   seo_title?: unknown
   seo_description?: unknown
   canonical_url?: unknown
@@ -68,6 +70,17 @@ export async function POST(req: NextRequest) {
 
   const excerpt = asTrimmedString(payload.excerpt)
 
+  // Reject an unparseable cover video rather than dropping it silently. The
+  // agent is a machine caller, so a 400 it can read beats a post that quietly
+  // publishes without the video it was told to attach.
+  const coverVideoUrl = asTrimmedString(payload.cover_video_url, 500)
+  if (coverVideoUrl && !youtubeId(coverVideoUrl)) {
+    return NextResponse.json(
+      { error: 'cover_video_url must be a YouTube watch, youtu.be, or embed URL' },
+      { status: 400 }
+    )
+  }
+
   // Advisory content-guard. Findings are always returned; they only BLOCK when
   // the hard-gate is enabled (client-template escalation).
   const guard = runContentGuard({ title, body, excerpt })
@@ -86,10 +99,10 @@ export async function POST(req: NextRequest) {
     const result = db
       .prepare(
         `INSERT INTO content
-           (slug, title, body, excerpt, tags, cover_image, cover_image_alt,
+           (slug, title, body, excerpt, tags, cover_image, cover_image_alt, cover_video_url,
             seo_title, seo_description, canonical_url, discuss_linkedin_url,
             status, author)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_review', 'publishing_agent')`
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_review', 'publishing_agent')`
       )
       .run(
         slug,
@@ -99,6 +112,7 @@ export async function POST(req: NextRequest) {
         normalizeTags(payload.tags),
         asTrimmedString(payload.cover_image, 500),
         asTrimmedString(payload.cover_image_alt, 300),
+        coverVideoUrl,
         asTrimmedString(payload.seo_title, 200),
         asTrimmedString(payload.seo_description, 400),
         asTrimmedString(payload.canonical_url, 500),

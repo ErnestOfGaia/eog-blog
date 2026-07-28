@@ -21,6 +21,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   db.prepare(
     `UPDATE content
        SET title=?, body=?, excerpt=?, tags=?, cover_image=?, cover_image_alt=?,
+           cover_video_url=?,
            seo_title=?, seo_description=?, canonical_url=?, discuss_linkedin_url=?
      WHERE id=?`
   ).run(
@@ -30,6 +31,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     f.tags,
     f.cover_image,
     f.cover_image_alt,
+    f.cover_video_url,
     f.seo_title,
     f.seo_description,
     f.canonical_url,

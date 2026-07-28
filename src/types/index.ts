@@ -18,6 +18,9 @@ export interface Content {
   tags: string // JSON array string in the DB — use parseTags() to read
   cover_image: string | null
   cover_image_alt: string | null
+  /** Optional YouTube URL. When set the cover renders as a click-to-load
+   *  player with cover_image as its poster; social cards still use cover_image. */
+  cover_video_url: string | null
   status: ContentStatus
   author: ContentAuthor
   review_notes: string | null
@@ -25,6 +28,10 @@ export interface Content {
   seo_description: string | null
   canonical_url: string | null
   discuss_linkedin_url: string | null
+  /** JSON object of per-channel discussion threads, e.g. {"linkedin": "https://…"}.
+   *  Populated by the migration; discuss_linkedin_url stays authoritative for
+   *  rendering until a second channel exists (see db.ts migrate()). */
+  discuss_links: string
   publish_at: string | null // ISO8601 UTC — scheduled release instant
   published_at: string | null // ISO8601 UTC — stamped when promoted
   created_at: string

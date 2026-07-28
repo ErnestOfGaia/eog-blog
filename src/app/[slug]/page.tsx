@@ -6,6 +6,8 @@ import { siteConfig } from '@/lib/config'
 import { BASE_PATH } from '@/lib/paths'
 import { formatDate, parseTags, readingTimeMinutes, deriveExcerpt } from '@/lib/utils'
 import MarkdownRenderer from '@/components/ui/MarkdownRenderer'
+import CoverVideo from '@/components/ui/CoverVideo'
+import { youtubeId } from '@/lib/youtube'
 
 export const dynamic = 'force-dynamic'
 
@@ -60,6 +62,9 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
 
   const tags = parseTags(post.tags)
   const description = post.seo_description ?? post.excerpt ?? deriveExcerpt(post.body)
+  // Parsed once here; null for every post without a (valid) cover video, which
+  // is what falls the render back to the plain <img>.
+  const coverVideoId = youtubeId(post.cover_video_url)
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -91,13 +96,25 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           </div>
         </header>
 
-        {post.cover_image && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={post.cover_image}
-            alt={post.cover_image_alt ?? post.title}
-            className="w-full rounded-lg mb-8"
+        {/* Cover: a click-to-play video when one is set (poster = the cover image,
+            served locally), otherwise the plain image exactly as before. Posts
+            without a video are completely unaffected. */}
+        {coverVideoId ? (
+          <CoverVideo
+            videoId={coverVideoId}
+            poster={post.cover_image}
+            posterAlt={post.cover_image_alt}
+            title={post.title}
           />
+        ) : (
+          post.cover_image && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={post.cover_image}
+              alt={post.cover_image_alt ?? post.title}
+              className="w-full rounded-lg mb-8"
+            />
+          )
         )}
 
         <MarkdownRenderer content={post.body} />

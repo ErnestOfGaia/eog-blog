@@ -1,5 +1,7 @@
 // Shared parsing for the admin create/edit content forms (new model, 04 §3.3).
 
+import { youtubeId } from '@/lib/youtube'
+
 export interface ContentFormFields {
   title: string
   body: string
@@ -7,6 +9,7 @@ export interface ContentFormFields {
   tags: string // JSON array string
   cover_image: string | null
   cover_image_alt: string | null
+  cover_video_url: string | null
   seo_title: string | null
   seo_description: string | null
   canonical_url: string | null
@@ -53,6 +56,19 @@ export function parseContentForm(
   if (!title) return { error: 'Title required' }
   if (!body) return { error: 'Body required' }
 
+  // Reject an unparseable video URL loudly rather than storing something the
+  // renderer will silently drop. A cover video that quietly fails to appear is
+  // the same class of bug as a lint that quietly does not run.
+  const coverVideo = field(fd, 'cover_video_url', 500)
+  if (coverVideo && !youtubeId(coverVideo)) {
+    return {
+      error:
+        `Cover video URL is not a recognisable YouTube link: "${coverVideo}". ` +
+        `Use a youtube.com/watch?v=… or youtu.be/… URL (or clear the field). ` +
+        `Press back to recover your edits.`,
+    }
+  }
+
   return {
     fields: {
       title,
@@ -61,6 +77,7 @@ export function parseContentForm(
       tags: normalizeTags(fd.get('tags')),
       cover_image: field(fd, 'cover_image', 500),
       cover_image_alt: field(fd, 'cover_image_alt', 300),
+      cover_video_url: coverVideo,
       seo_title: field(fd, 'seo_title', 200),
       seo_description: field(fd, 'seo_description', 400),
       canonical_url: field(fd, 'canonical_url', 500),
