@@ -85,6 +85,18 @@ export default async function EditContentPage({ params }: { params: Promise<{ id
             <input type="text" id="cover_image_alt" name="cover_image_alt" defaultValue={item.cover_image_alt ?? ''} className={inputCls} />
           </div>
 
+          <div className="md:col-span-2">
+            <label htmlFor="cover_video_url" className="block text-sm font-medium text-stone-700 mb-1">
+              Cover video <span className="font-normal text-stone-400">(YouTube URL — optional)</span>
+            </label>
+            <input type="url" id="cover_video_url" name="cover_video_url" defaultValue={item.cover_video_url ?? ''} className={inputCls} placeholder="https://www.youtube.com/watch?v=…" />
+            <p className="mt-1 text-xs text-stone-500">
+              Set this and the cover becomes a click-to-play video, using the cover image above as its
+              poster frame. Social cards keep using the cover image. Nothing loads from YouTube until a
+              visitor presses play.
+            </p>
+          </div>
+
           <div>
             <label htmlFor="seo_title" className="block text-sm font-medium text-stone-700 mb-1">SEO title</label>
             <input type="text" id="seo_title" name="seo_title" defaultValue={item.seo_title ?? ''} className={inputCls} />

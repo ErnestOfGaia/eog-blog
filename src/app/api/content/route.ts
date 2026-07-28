@@ -21,10 +21,10 @@ export async function POST(req: NextRequest) {
   const result = db
     .prepare(
       `INSERT INTO content
-         (slug, title, body, excerpt, tags, cover_image, cover_image_alt,
+         (slug, title, body, excerpt, tags, cover_image, cover_image_alt, cover_video_url,
           seo_title, seo_description, canonical_url, discuss_linkedin_url,
           status, author)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', 'ernest')`
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', 'ernest')`
     )
     .run(
       slug,
@@ -34,6 +34,7 @@ export async function POST(req: NextRequest) {
       f.tags,
       f.cover_image,
       f.cover_image_alt,
+      f.cover_video_url,
       f.seo_title,
       f.seo_description,
       f.canonical_url,
