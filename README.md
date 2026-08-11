@@ -57,8 +57,19 @@ npm run dev            # http://localhost:3000/blog
 
 ## Deploy (VPS)
 
+**Compose dir on the VPS: `/opt/eog-blog`** (the `.env` lives there too).
+
 1. Build & push image (GH Actions → GHCR) or `build: .` locally.
-2. `docker compose pull && up -d` in the compose dir (manual checkpoint — no auto-deploy).
+   ⚠️ **`build-push.yml` only triggers on `main`** (`paths-ignore: ['**.md']`). A feature branch
+   produces **no image**, so a deploy from one has to use the local `build: .` path instead. Merge to
+   main if you want the registry image.
+2. `docker compose pull && docker compose up -d` in `/opt/eog-blog` (manual checkpoint — no auto-deploy).
+   Verify the pull actually took rather than trusting the command returned:
+   ```bash
+   docker compose ps
+   docker image inspect ghcr.io/ernestofgaia/eog-blog:latest --format '{{.Created}}'
+   ```
+   That timestamp is the build you just shipped — if it is old, the pull was a no-op.
 3. NPM: add custom location `/blog` on the `ernestofgaia.xyz` host → `eog_blog:3000`.
 4. VPS cron: `*/15 * * * * curl -fsS -X POST -H "Authorization: Bearer $CRON_API_KEY" https://ernestofgaia.xyz/blog/api/cron/publish-due`
 5. Brave: add the DNS TXT verification record for `ernestofgaia.xyz`.
