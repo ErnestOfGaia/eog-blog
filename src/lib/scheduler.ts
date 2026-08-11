@@ -3,6 +3,45 @@ import { siteConfig } from './config'
 import { applyTransition } from './content-status'
 import { wallTimeToUtc, zonedYmd } from './time'
 
+// ── Manual slot parsing ──────────────────────────────────────────────────────
+// `YYYY-MM-DDTHH:mm` — exactly what <input type="datetime-local"> produces.
+const LOCAL_DT = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/
+
+/**
+ * Turn an admin-typed wall-clock time into a UTC ISO instant.
+ *
+ * ⚠️ The string is ALWAYS read in the site timezone, never the browser's. Every
+ * slot in this system is "9am Pacific", and `new Date("2026-08-12T09:00")` would
+ * read it as browser-local — which silently re-times every future post the day
+ * the admin's laptop changes hemisphere. Shared by the transition and schedule
+ * routes so both endpoints cannot drift apart on what "local" means.
+ */
+export function parseLocalSlot(raw: string): { iso: string } | { error: string } {
+  const m = raw.trim().match(LOCAL_DT)
+  if (!m) return { error: 'Date must look like 2026-08-12T09:00' }
+  const when = wallTimeToUtc(
+    Number(m[1]),
+    Number(m[2]) - 1,
+    Number(m[3]),
+    Number(m[4]),
+    Number(m[5])
+  )
+  if (isNaN(when.getTime())) return { error: 'That is not a real date' }
+  return { iso: when.toISOString() }
+}
+
+/** True when another approved/published post already holds this exact instant. */
+export function slotClash(iso: string, excludeId: number): { id: number; title: string } | null {
+  const db = getDb()
+  const row = db
+    .prepare(
+      `SELECT id, title FROM content
+        WHERE publish_at = ? AND id != ? AND status IN ('approved','published')`
+    )
+    .get(iso, excludeId) as { id: number; title: string } | undefined
+  return row ?? null
+}
+
 // ── Cadence-slot assignment (design plan 04 §3.5) ────────────────────────────
 // Auto-assign the next open daily slot at the configured local hour (default
 // 9am Pacific). One post per slot; skips slots already taken by an approved or

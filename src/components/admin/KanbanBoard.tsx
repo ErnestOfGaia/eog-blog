@@ -22,7 +22,7 @@ import { withBase } from '@/lib/paths'
 
 export type KanbanRow = Pick<
   ContentSummary,
-  'id' | 'title' | 'author' | 'status' | 'updated_at'
+  'id' | 'title' | 'author' | 'status' | 'updated_at' | 'publish_at'
 >
 
 const COLUMNS: { status: ContentStatus; label: string }[] = [
@@ -72,7 +72,19 @@ function KanbanCard({ card }: { card: KanbanRow }) {
           {author.label}
         </span>
       </div>
-      <p className="text-xs text-stone-400">{formatDate(card.updated_at)}</p>
+      {/* The board is the surface you check at a glance, so in the scheduled and
+          published columns it must show publish_at — not updated_at, which made
+          three posts slotted for Aug 12/13/18 all read "August 11" (the day they
+          were last touched). The label is not decoration: an unlabelled date in a
+          scheduling column is exactly what made the wrong one look right. */}
+      {(card.status === 'approved' || card.status === 'published') && card.publish_at ? (
+        <p className="text-xs font-medium text-eog-teal">
+          {card.status === 'approved' ? 'Publishes ' : 'Published '}
+          {formatDate(card.publish_at)}
+        </p>
+      ) : (
+        <p className="text-xs text-stone-400">Edited {formatDate(card.updated_at)}</p>
+      )}
     </div>
   )
 }
@@ -148,6 +160,10 @@ export function KanbanBoard({ initialItems }: { initialItems: KanbanRow[] }) {
                 author: updated.author,
                 status: updated.status,
                 updated_at: updated.updated_at,
+                // Must be carried through: approving assigns a slot server-side,
+                // and dropping it here would blank the date the card has just
+                // started displaying until the next full refresh.
+                publish_at: updated.publish_at,
               }
             : i
         )

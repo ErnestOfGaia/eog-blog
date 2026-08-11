@@ -12,7 +12,7 @@ export default async function AdminPage() {
   const db = getDb()
   const rows = db
     .prepare(
-      `SELECT id, title, author, status, updated_at
+      `SELECT id, title, author, status, updated_at, publish_at
        FROM content
        ORDER BY updated_at DESC`
     )
