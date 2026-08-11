@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { withBase } from '@/lib/paths'
 
 // Delete (trash) a content row from the edit page. Calls the admin-only
 // DELETE /api/content/[id] endpoint, then returns to the dashboard.
@@ -16,7 +17,11 @@ export function DeleteContentButton({ id, title }: { id: number; title: string }
     if (!ok) return
 
     setBusy(true)
-    const res = await fetch(`/api/content/${id}`, { method: 'DELETE' })
+    // withBase is required: the app runs under a /blog basePath, and client
+    // fetch() does NOT get it applied automatically the way <Link> and
+    // router.push do. Without it this 404s — silently, because the confirm()
+    // above has already fired and made it look like something happened.
+    const res = await fetch(withBase(`/api/content/${id}`), { method: 'DELETE' })
     if (res.ok) {
       router.push('/admin')
       router.refresh()

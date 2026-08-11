@@ -9,6 +9,7 @@ import { ImageUploader } from '@/components/admin/ImageUploader'
 import { parseTags } from '@/lib/utils'
 import { runContentGuard } from '@/lib/content-guard'
 import { withBase } from '@/lib/paths'
+import { siteConfig } from '@/lib/config'
 
 const inputCls =
   'w-full px-3 py-2 bg-white text-stone-900 placeholder:text-stone-400 border border-stone-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-eog-teal focus:border-eog-teal'
@@ -140,6 +141,7 @@ export default async function EditContentPage({ params }: { params: Promise<{ id
         reviewNotes={item.review_notes}
         author={item.author}
         publishAt={item.publish_at}
+        timezone={siteConfig.schedule.timezone}
       />
 
       <div className="mt-10 pt-6 border-t border-stone-200">
